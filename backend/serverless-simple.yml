@@ -1,0 +1,21 @@
+service: pressto-backend-simple
+
+frameworkVersion: '^3.0.0'
+
+provider:
+  name: aws
+  runtime: nodejs18.x
+  region: us-east-1
+  stage: ${opt:stage, 'dev'}
+  environment:
+    USER_POOL_ID: us-east-1_y60KJr7Yb
+    PHOTO_BUCKET: pressto-photos-dev-502339147615
+
+functions:
+  hello:
+    handler: functions/hello.handler
+    events:
+      - http:
+          path: /hello
+          method: get
+          cors: true

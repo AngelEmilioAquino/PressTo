@@ -1,0 +1,124 @@
+service: pressto-backend
+
+frameworkVersion: '3'
+
+provider:
+  name: aws
+  runtime: nodejs18.x
+  region: us-east-1
+  stage: ${opt:stage, 'dev'}
+  environment:
+    DB_HOST: ${cf:pressto-infrastructure-${self:provider.stage}.DatabaseEndpoint}
+    DB_NAME: pressto
+    DB_USER: pressto_admin
+    DB_PASSWORD: ${env:DB_PASSWORD}
+    COGNITO_USER_POOL_ID: ${cf:pressto-infrastructure-${self:provider.stage}.UserPoolId}
+    COGNITO_CLIENT_ID: ${cf:pressto-infrastructure-${self:provider.stage}.UserPoolClientId}
+    PHOTO_BUCKET: ${cf:pressto-infrastructure-${self:provider.stage}.PhotoBucketName}
+  iamRoleStatements:
+    - Effect: Allow
+      Action:
+        - rds:*
+        - s3:*
+        - sns:*
+        - cognito-idp:*
+        - lex:*
+      Resource: "*"
+
+functions:
+  # Authentication
+  auth:
+    handler: functions/auth.handler
+    events:
+      - http:
+          path: /auth/{action+}
+          method: ANY
+          cors: true
+
+  # Orders Management
+  orders:
+    handler: functions/orders.handler
+    events:
+      - http:
+          path: /orders
+          method: ANY
+          cors: true
+          authorizer:
+            type: COGNITO_USER_POOLS
+            authorizerId: !Ref ApiGatewayAuthorizer
+      - http:
+          path: /orders/{id}
+          method: ANY
+          cors: true
+          authorizer:
+            type: COGNITO_USER_POOLS
+            authorizerId: !Ref ApiGatewayAuthorizer
+
+  # Gamification
+  gamification:
+    handler: functions/gamification.handler
+    events:
+      - http:
+          path: /gamification/{action}
+          method: ANY
+          cors: true
+          authorizer:
+            type: COGNITO_USER_POOLS
+            authorizerId: !Ref ApiGatewayAuthorizer
+
+  # Digital Queue
+  queue:
+    handler: functions/queue.handler
+    events:
+      - http:
+          path: /queue
+          method: ANY
+          cors: true
+          authorizer:
+            type: COGNITO_USER_POOLS
+            authorizerId: !Ref ApiGatewayAuthorizer
+
+  # Notifications
+  notifications:
+    handler: functions/notifications.handler
+    events:
+      - http:
+          path: /notifications
+          method: ANY
+          cors: true
+          authorizer:
+            type: COGNITO_USER_POOLS
+            authorizerId: !Ref ApiGatewayAuthorizer
+
+  # WhatsApp Webhook
+  whatsapp:
+    handler: functions/whatsapp.handler
+    events:
+      - http:
+          path: /whatsapp/webhook
+          method: POST
+          cors: true
+
+  # Chatbot
+  chatbot:
+    handler: functions/chatbot.handler
+    events:
+      - http:
+          path: /chatbot
+          method: POST
+          cors: true
+
+resources:
+  Resources:
+    ApiGatewayAuthorizer:
+      Type: AWS::ApiGateway::Authorizer
+      Properties:
+        Name: CognitoAuthorizer
+        Type: COGNITO_USER_POOLS
+        IdentitySource: method.request.header.Authorization
+        RestApiId: !Ref ApiGatewayRestApi
+        ProviderARNs:
+          - ${cf:pressto-infrastructure-${self:provider.stage}.UserPoolArn}
+
+plugins:
+  - serverless-offline

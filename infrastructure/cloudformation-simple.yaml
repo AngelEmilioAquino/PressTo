@@ -1,0 +1,84 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: 'PressTo - Simplified Infrastructure'
+
+Parameters:
+  Environment:
+    Type: String
+    Default: dev
+  DBPassword:
+    Type: String
+    NoEcho: true
+    MinLength: 8
+
+Resources:
+  # Cognito User Pool
+  PressToUserPool:
+    Type: AWS::Cognito::UserPool
+    Properties:
+      UserPoolName: !Sub 'PressTo-${Environment}'
+      AutoVerifiedAttributes:
+        - email
+      Policies:
+        PasswordPolicy:
+          MinimumLength: 8
+      Schema:
+        - Name: email
+          Required: true
+          Mutable: true
+        - Name: custom:role
+          AttributeDataType: String
+          Required: false
+          Mutable: true
+
+  PressToUserPoolClient:
+    Type: AWS::Cognito::UserPoolClient
+    Properties:
+      UserPoolId: !Ref PressToUserPool
+      ClientName: !Sub 'PressTo-Client-${Environment}'
+      GenerateSecret: false
+      ExplicitAuthFlows:
+        - ADMIN_NO_SRP_AUTH
+        - USER_PASSWORD_AUTH
+
+  # S3 Bucket for photos
+  PressToPhotoBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub 'pressto-photos-${Environment}-${AWS::AccountId}'
+      CorsConfiguration:
+        CorsRules:
+          - AllowedHeaders: ['*']
+            AllowedMethods: [GET, PUT, POST, DELETE]
+            AllowedOrigins: ['*']
+
+  # API Gateway
+  PressToAPI:
+    Type: AWS::ApiGateway::RestApi
+    Properties:
+      Name: !Sub 'PressTo-API-${Environment}'
+      Description: PressTo API
+
+Outputs:
+  UserPoolId:
+    Description: Cognito User Pool ID
+    Value: !Ref PressToUserPool
+    Export:
+      Name: !Sub '${AWS::StackName}-UserPoolId'
+
+  UserPoolClientId:
+    Description: Cognito User Pool Client ID
+    Value: !Ref PressToUserPoolClient
+    Export:
+      Name: !Sub '${AWS::StackName}-UserPoolClientId'
+
+  PhotoBucketName:
+    Description: S3 Bucket for photos
+    Value: !Ref PressToPhotoBucket
+    Export:
+      Name: !Sub '${AWS::StackName}-PhotoBucket'
+
+  APIGatewayId:
+    Description: API Gateway ID
+    Value: !Ref PressToAPI
+    Export:
+      Name: !Sub '${AWS::StackName}-APIGatewayId'
