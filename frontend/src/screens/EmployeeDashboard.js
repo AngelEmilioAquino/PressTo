@@ -36,7 +36,7 @@ export default function EmployeeDashboard({ navigation }) {
   return (
     <ScrollView style={styles.container}>
       <View style={styles.header}>
-        <Text style={styles.welcomeText}>👩‍💼 {user.full_name}</Text>
+        <Text style={styles.welcomeText}>👩‍💼 {user?.full_name || user?.fullName || `Empleado ${user?.email?.split('@')[0] || ''}`}</Text>
         <TouchableOpacity onPress={() => { logout(); navigation.replace('Login'); }}>
           <Text style={styles.logoutText}>Salir</Text>
         </TouchableOpacity>

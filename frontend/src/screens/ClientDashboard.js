@@ -12,6 +12,8 @@ import {
 import { useAuthStore } from '../store/authStore';
 import { orderService, queueService, gamificationService, authService } from '../services/api';
 import CountdownTimer from '../components/CountdownTimer';
+import OrderQRCode from '../components/OrderQRCode';
+import DigitalQueue from '../components/DigitalQueue';
 
 export default function ClientDashboard({ navigation }) {
   const { user, logout } = useAuthStore();
@@ -22,7 +24,14 @@ export default function ClientDashboard({ navigation }) {
 
   useEffect(() => {
     loadDashboardData();
-  }, []);
+    
+    // Listen for navigation focus to refresh data
+    const unsubscribe = navigation.addListener('focus', () => {
+      loadDashboardData();
+    });
+
+    return unsubscribe;
+  }, [navigation]);
 
   const loadDashboardData = async () => {
     if (!user) {
@@ -32,28 +41,6 @@ export default function ClientDashboard({ navigation }) {
 
     setLoading(true);
     try {
-      // First validate user role
-      try {
-        await authService.validateRole();
-      } catch (error) {
-        if (error.response?.data?.roleChanged) {
-          Alert.alert(
-            'Rol Actualizado',
-            'Tu rol ha sido actualizado. Debes iniciar sesión nuevamente.',
-            [
-              {
-                text: 'OK',
-                onPress: () => {
-                  logout();
-                  navigation.replace('Login');
-                }
-              }
-            ]
-          );
-          return;
-        }
-      }
-
       // Load orders with error handling
       try {
         const ordersResponse = await orderService.getOrders();
@@ -76,14 +63,11 @@ export default function ClientDashboard({ navigation }) {
         setQueueStatus({ queue: [], estimated_wait_time: 0 });
       }
 
-      // Load user points with error handling
-      try {
-        const pointsResponse = await gamificationService.getUserPoints();
-        setUserPoints(pointsResponse?.data || null);
-      } catch (error) {
-        console.log('Points not available');
-        setUserPoints(null);
-      }
+      // Use user points from auth instead of API call
+      setUserPoints({
+        points: user?.points || 0,
+        level: user?.level || 'bronce'
+      });
 
     } catch (error) {
       console.error('Error loading dashboard:', error);
@@ -224,20 +208,8 @@ export default function ClientDashboard({ navigation }) {
         </View>
       </View>
 
-      {/* Queue Status */}
-      {queueStatus && queueStatus.queue && (
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Estado de la Fila</Text>
-          <View style={styles.queueCard}>
-            <Text style={styles.queueText}>
-              Personas en fila: {queueStatus.queue.length || 0}
-            </Text>
-            <Text style={styles.queueText}>
-              Tiempo estimado: {queueStatus.estimated_wait_time || 0} min
-            </Text>
-          </View>
-        </View>
-      )}
+      {/* Digital Queue */}
+      <DigitalQueue />
 
       {/* My Orders */}
       <View style={styles.section}>
@@ -261,36 +233,36 @@ export default function ClientDashboard({ navigation }) {
           </View>
         ) : (
           orders.slice(0, 3).map((order) => (
-            <TouchableOpacity
-              key={order.id}
-              style={styles.orderCard}
-              onPress={() => navigation.navigate('OrderDetail', { orderId: order.id })}
-            >
+            <View key={order.id} style={styles.orderCard}>
+              {/* QR Code for each order */}
+              <OrderQRCode order={order} />
+              
               <View style={styles.orderHeader}>
                 <Text style={styles.orderCode}>{order.qr_code}</Text>
                 <View style={[styles.statusBadge, { backgroundColor: getStatusColor(order.status) }]}>
                   <Text style={styles.statusText}>{getStatusText(order.status)}</Text>
                 </View>
               </View>
+              
               <Text style={styles.orderAmount}>${order.total_amount}</Text>
-              <View style={styles.orderTimeInfo}>
-                <Text style={styles.orderDate}>
-                  {new Date(order.created_at).toLocaleDateString()}
-                </Text>
-                {order.estimated_delivery && (
-                  <CountdownTimer 
-                    targetDate={order.estimated_delivery} 
-                    style={styles.countdownText}
-                  />
-                )}
-              </View>
-            </TouchableOpacity>
+              
+              {order.estimated_delivery && (
+                <View style={styles.deliveryInfo}>
+                  <Text style={styles.deliveryLabel}>Entrega estimada:</Text>
+                  <CountdownTimer targetDate={order.estimated_delivery} />
+                </View>
+              )}
+              
+              <TouchableOpacity 
+                style={styles.viewOrderButton}
+                onPress={() => navigation.navigate('OrderDetail', { orderId: order.id })}
+              >
+                <Text style={styles.viewOrderText}>Ver Detalles</Text>
+              </TouchableOpacity>
+            </View>
           ))
         )}
       </View>
-
-      {/* Bottom Spacing */}
-      <View style={{ height: 100 }} />
     </ScrollView>
   );
 }
@@ -383,6 +355,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'white',
     width: '48%',
     padding: 20,
+    marginTop: 10,
     borderRadius: 15,
     alignItems: 'center',
     marginBottom: 10,
@@ -446,6 +419,27 @@ const styles = StyleSheet.create({
   createOrderText: {
     color: 'white',
     fontWeight: '600',
+  },
+  deliveryInfo: {
+    marginTop: 10,
+    marginBottom: 10,
+  },
+  deliveryLabel: {
+    fontSize: 14,
+    color: '#666',
+    marginBottom: 5,
+  },
+  viewOrderButton: {
+    backgroundColor: '#007AFF',
+    padding: 10,
+    borderRadius: 5,
+    alignItems: 'center',
+    marginTop: 10,
+  },
+  viewOrderText: {
+    color: 'white',
+    fontSize: 14,
+    fontWeight: 'bold',
   },
   orderCard: {
     backgroundColor: 'white',

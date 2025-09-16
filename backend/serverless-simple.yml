@@ -1,21 +1,35 @@
 service: pressto-backend-simple
 
-frameworkVersion: '^3.0.0'
+frameworkVersion: '3'
 
 provider:
   name: aws
   runtime: nodejs18.x
   region: us-east-1
-  stage: ${opt:stage, 'dev'}
+  stage: dev
   environment:
-    USER_POOL_ID: us-east-1_y60KJr7Yb
-    PHOTO_BUCKET: pressto-photos-dev-502339147615
+    DB_PASSWORD: PressTo2025!
 
 functions:
-  hello:
-    handler: functions/hello.handler
+  auth:
+    handler: functions/auth.handler
     events:
       - http:
-          path: /hello
-          method: get
+          path: /auth
+          method: ANY
           cors: true
+
+  orders:
+    handler: functions/orders.handler
+    events:
+      - http:
+          path: /orders
+          method: ANY
+          cors: true
+      - http:
+          path: /orders/{id}
+          method: ANY
+          cors: true
+
+plugins:
+  - serverless-offline

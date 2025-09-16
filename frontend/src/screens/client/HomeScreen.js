@@ -29,7 +29,7 @@ export default function ClientHomeScreen({ navigation }) {
         gamificationService.getUserPoints()
       ]);
 
-      setOrders(ordersResponse.data.orders.slice(0, 3)); // Last 3 orders
+      setOrders(ordersResponse.data.orders); 
       setUserStats({
         points: pointsResponse.data.points,
         level: pointsResponse.data.level

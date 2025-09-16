@@ -1,0 +1,45 @@
+service: pressto-minimal
+
+frameworkVersion: '3'
+
+provider:
+  name: aws
+  runtime: nodejs18.x
+  region: us-east-1
+  stage: dev
+
+package:
+  patterns:
+    - 'functions/**'
+    - '!node_modules/**'
+    - '!.git/**'
+    - '!*.zip'
+
+functions:
+  auth:
+    handler: functions/auth-simple.handler
+    events:
+      - http:
+          path: /auth
+          method: ANY
+          cors: true
+
+  orders:
+    handler: functions/orders.handler
+    events:
+      - http:
+          path: /orders
+          method: ANY
+          cors: true
+      - http:
+          path: /orders/{id}
+          method: ANY
+          cors: true
+
+  queue:
+    handler: functions/queue.handler
+    events:
+      - http:
+          path: /queue
+          method: ANY
+          cors: true

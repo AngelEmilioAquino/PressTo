@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, ScrollView, Image, TouchableOpacity } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
-import QueueComponent from '../components/QueueComponent';
 import { orderService } from '../services/api';
 
 export default function OrderDetailScreen({ route }) {
@@ -79,11 +78,26 @@ export default function OrderDetailScreen({ route }) {
         </View>
       )}
 
-      {/* Queue Status */}
-      <QueueComponent 
-        orderId={order.id} 
-        onPositionUpdate={(position) => console.log('Queue position:', position)}
-      />
+      {/* Order Photos */}
+      <View style={styles.section}>
+        <Text style={styles.sectionTitle}>📸 Fotos del Pedido</Text>
+        <View style={styles.photosContainer}>
+          <View style={styles.photoSection}>
+            <Text style={styles.photoLabel}>Antes del lavado:</Text>
+            <Image 
+              source={{ uri: 'https://via.placeholder.com/150x150/007AFF/FFFFFF?text=ANTES' }}
+              style={styles.orderPhoto}
+            />
+          </View>
+          <View style={styles.photoSection}>
+            <Text style={styles.photoLabel}>Después del lavado:</Text>
+            <Image 
+              source={{ uri: 'https://via.placeholder.com/150x150/34C759/FFFFFF?text=DESPUES' }}
+              style={styles.orderPhoto}
+            />
+          </View>
+        </View>
+      </View>
 
       {/* Order Info */}
       <View style={styles.section}>
